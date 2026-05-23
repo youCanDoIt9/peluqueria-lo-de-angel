@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Turnos Peluquería</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;}
+body{background:#f3f4f6;display:flex;justify-content:center;}
+#app{width:100%;max-width:390px;min-height:100vh;display:flex;flex-direction:column;position:relative;}
+#content{flex:1;overflow-y:auto;padding-bottom:72px;}
+#navbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;background:#fff;border-top:1px solid #e5e7eb;display:flex;z-index:100;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;background:none;border:none;cursor:pointer;gap:3px;}
+.nav-label{font-size:10px;color:#888;font-weight:400;}
+.nav-btn.active .nav-label{color:#2563eb;font-weight:600;}
+.page{padding:20px;display:none;}
+.page.active{display:block;}
+h1{font-size:22px;font-weight:700;margin-bottom:0;}
+.card{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #e5e7eb;}
+.row{display:flex;justify-content:space-between;align-items:center;}
+input,select{width:100%;padding:10px 12px;font-size:14px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb;outline:none;}
+label.field-label{font-size:12px;color:#888;display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.field{margin-bottom:14px;}
+.btn-primary{width:100%;padding:13px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;}
+.btn-primary.success{background:#16a34a;}
+.btn-primary:disabled{background:#93c5fd;cursor:wait;}
+.badge{font-size:11px;border-radius:6px;padding:2px 8px;}
+.badge-green{background:#dcfce7;color:#166534;}
+.badge-blue{background:#dbeafe;color:#1d4ed8;}
+.badge-yellow{background:#fef9c3;color:#854d0e;}
+.badge-open{background:#dcfce7;color:#166534;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;}
+.badge-closed{background:#fee2e2;color:#991b1b;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;}
+.icon-box{width:36px;height:36px;border-radius:10px;background:#eff6ff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.icon-box-lg{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.btn-icon{background:none;border:none;cursor:pointer;padding:6px;}
+.empty{text-align:center;padding:60px 20px;color:#aaa;}
+.empty svg{display:block;margin:0 auto 12px;}
+.empty p{font-size:14px;}
+.toggle-view{display:flex;background:#f3f4f6;border-radius:8px;overflow:hidden;border:1px solid #e5e7eb;}
+.toggle-view button{padding:6px 14px;font-size:13px;border:none;cursor:pointer;background:transparent;color:#555;font-weight:400;border-radius:0;}
+.toggle-view button.active{background:#2563eb;color:#fff;font-weight:600;border-radius:7px;}
+.nav-card{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:16px;border:1px solid #e5e7eb;}
+.nav-card button{background:none;border:none;font-size:18px;cursor:pointer;color:#555;}
+.nav-card span{font-weight:600;font-size:15px;}
+.turno-card{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.servicio-card{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #e5e7eb;display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.pay-btns{display:flex;gap:8px;}
+.pay-btn{flex:1;padding:9px 4px;font-size:12px;border:1.5px solid #e5e7eb;border-radius:10px;background:#f9fafb;color:#555;cursor:pointer;font-weight:400;}
+.pay-btn.active{border-color:#2563eb;background:#eff6ff;color:#2563eb;font-weight:600;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:flex-end;justify-content:center;z-index:200;display:none;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:390px;}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:20px;}
+.modal-btns{display:flex;gap:10px;}
+.btn-cancel{flex:1;padding:12px;border:1px solid #e5e7eb;border-radius:10px;background:#f3f4f6;font-size:14px;cursor:pointer;}
+.btn-save{flex:1;padding:12px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer;}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.btn-add{width:36px;height:36px;border-radius:50%;background:#2563eb;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.horario-card{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #e5e7eb;margin-bottom:10px;}
+.time-inputs{display:flex;gap:12px;margin-top:12px;}
+.time-inputs>div{flex:1;}
+.time-inputs label{font-size:11px;color:#888;display:block;margin-bottom:4px;}
+.time-inputs input{padding:8px;font-size:13px;border-radius:8px;}
+.btn-guardar{background:#2563eb;color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.btn-guardar.success{background:#16a34a;}
+.income-card{background:#fff;border-radius:12px;padding:16px;border:1px solid #e5e7eb;display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+.income-card p.label{font-size:12px;color:#888;margin-bottom:2px;}
+.income-card p.value{font-size:22px;font-weight:700;}
+.tx-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #f3f4f6;}
+.tx-row .name{font-size:13px;font-weight:600;}
+.tx-row .meta{font-size:11px;color:#888;margin-top:2px;}
+.tx-row .amount{font-size:14px;font-weight:700;color:#16a34a;}
+.error-msg{font-size:11px;color:#e24b4a;margin-top:4px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="content">
+
+    <!-- AGENDA -->
+    <div class="page active" id="page-agenda">
+      <div class="row" style="margin-bottom:16px;margin-top:20px;padding:0 20px;">
+        <h1>Agenda</h1>
+        <div class="toggle-view">
+          <button id="btn-dia" class="active" onclick="setView('dia')">Día</button>
+          <button id="btn-semana" onclick="setView('semana')">Semana</button>
+        </div>
+      </div>
+      <div style="padding:0 20px;">
+        <div class="nav-card">
+          <button onclick="moveDate(-1)">‹</button>
+          <span id="agenda-label"></span>
+          <button onclick="moveDate(1)">›</button>
+        </div>
+        <div id="agenda-list"></div>
+      </div>
+    </div>
+
+    <!-- NUEVO TURNO -->
+    <div class="page" id="page-nuevo">
+      <div style="padding:20px;">
+        <h1 style="margin-bottom:20px;">Nuevo Turno</h1>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Nombre del Cliente</label>
+          <input id="nt-cliente" placeholder="Juan Pérez"/>
+          <div class="error-msg" id="err-cliente"></div>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.59 19 19.45 19.45 0 0 1 5 12.41 19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Teléfono</label>
+          <input id="nt-telefono" placeholder="11 2233 4455"/>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><path d="M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9 4 9 2.5a2.5 2.5 0 0 1 5 0z"/><path d="M12 7v14"/></svg>Servicio</label>
+          <select id="nt-servicio" onchange="onServicioChange()"><option value="">Seleccionar servicio</option></select>
+          <div class="error-msg" id="err-servicio"></div>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Fecha</label>
+          <input type="date" id="nt-fecha" onchange="onFechaChange()"/>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>Horario Disponible</label>
+          <select id="nt-hora"><option value="">Seleccionar horario</option></select>
+          <div class="error-msg" id="err-hora"></div>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Precio</label>
+          <input type="number" id="nt-precio" placeholder="14000"/>
+          <div class="error-msg" id="err-precio"></div>
+        </div>
+        <div class="field">
+          <label class="field-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Método de Pago</label>
+          <div class="pay-btns" id="pay-btns">
+            <button class="pay-btn active" onclick="setPago('Efectivo')">Efectivo</button>
+            <button class="pay-btn" onclick="setPago('Mercado Pago')">Mercado Pago</button>
+            <button class="pay-btn" onclick="setPago('Transferencia')">Transferencia</button>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-confirmar" onclick="confirmarTurno()">Confirmar Turno</button>
+      </div>
+    </div>
+
+    <!-- SERVICIOS -->
+    <div class="page" id="page-servicios">
+      <div style="padding:20px;">
+        <div class="header-row">
+          <h1>Servicios</h1>
+          <button class="btn-add" onclick="openModal('new')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+        <div id="servicios-list"></div>
+      </div>
+    </div>
+
+    <!-- HORARIOS -->
+    <div class="page" id="page-horarios">
+      <div style="padding:20px;">
+        <div class="header-row">
+          <h1>Horarios</h1>
+          <button class="btn-guardar" id="btn-guardar-h" onclick="guardarHorarios()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Guardar
+          </button>
+        </div>
+        <div id="horarios-list"></div>
+      </div>
+    </div>
+
+    <!-- INGRESOS -->
+    <div class="page" id="page-ingresos">
+      <div style="padding:20px;">
+        <h1 style="margin-bottom:20px;">Ingresos</h1>
+        <div id="ingresos-cards"></div>
+        <div class="card" style="margin-top:4px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span style="font-weight:600;font-size:14px;">Resumen de Transacciones</span>
+          </div>
+          <div id="tx-list"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- NAVBAR -->
+  <div id="navbar">
+    <button class="nav-btn active" id="nav-agenda" onclick="goTab('agenda')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span class="nav-label">Agenda</span>
+    </button>
+    <button class="nav-btn" id="nav-nuevo" onclick="goTab('nuevo')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="nav-label">Nuevo Turno</span>
+    </button>
+    <button class="nav-btn" id="nav-servicios" onclick="goTab('servicios')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9 4 9 2.5a2.5 2.5 0 0 1 5 0z"/><path d="M12 7v14"/><path d="M9 21h6"/></svg>
+      <span class="nav-label">Servicios</span>
+    </button>
+    <button class="nav-btn" id="nav-horarios" onclick="goTab('horarios')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span class="nav-label">Horarios</span>
+    </button>
+    <button class="nav-btn" id="nav-ingresos" onclick="goTab('ingresos')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span class="nav-label">Ingresos</span>
+    </button>
+  </div>
+
+  <!-- MODAL SERVICIOS -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h2 id="modal-title">Nuevo Servicio</h2>
+      <label class="field-label" style="margin-bottom:5px;">Nombre</label>
+      <input id="m-nombre" placeholder="Corte" style="margin-bottom:12px;"/>
+      <label class="field-label" style="margin-bottom:5px;">Duración (minutos)</label>
+      <input type="number" id="m-duracion" placeholder="60" style="margin-bottom:12px;"/>
+      <label class="field-label" style="margin-bottom:5px;">Precio</label>
+      <input type="number" id="m-precio" placeholder="14000" style="margin-bottom:20px;"/>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveServicio()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+const DAYS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DAYS_SHORT = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+
+// --- STATE ---
+let turnos = JSON.parse(localStorage.getItem("turnos_pel")||"[]");
+let servicios = JSON.parse(localStorage.getItem("servicios_pel")||JSON.stringify([
+  {id:1,nombre:"Corte",duracion:60,precio:14000},
+  {id:2,nombre:"Corte + Barba",duracion:90,precio:20000}
+]));
+let horarios = JSON.parse(localStorage.getItem("horarios_pel")||JSON.stringify(
+  DAYS.reduce((a,d)=>({...a,[d]:{abierto:["Lunes","Martes","Miércoles","Jueves","Viernes"].includes(d),apertura:"09:00",cierre:"18:00"}}),{})
+));
+
+let currentTab = "agenda";
+let agendaDate = new Date();
+let agendaView = "dia";
+let pagoSel = "Efectivo";
+let modalMode = null; // "new" or id
+let localHorarios = JSON.parse(JSON.stringify(horarios));
+
+function save() {
+  localStorage.setItem("turnos_pel", JSON.stringify(turnos));
+  localStorage.setItem("servicios_pel", JSON.stringify(servicios));
+  localStorage.setItem("horarios_pel", JSON.stringify(horarios));
+}
+
+function isoDate(d) { return d.toISOString().split("T")[0]; }
+
+function payBadgeClass(p) {
+  return p==="Efectivo"?"badge-green":p==="Mercado Pago"?"badge-blue":"badge-yellow";
+}
+
+// --- TABS ---
+const TABS = ["agenda","nuevo","servicios","horarios","ingresos"];
+const NAV_ICONS = {
+  agenda: (a) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${a?"#2563eb":"#888"}" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  nuevo: (a) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${a?"#2563eb":"#888"}" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  servicios: (a) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${a?"#2563eb":"#888"}" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9 4 9 2.5a2.5 2.5 0 0 1 5 0z"/><path d="M12 7v14"/><path d="M9 21h6"/></svg>`,
+  horarios: (a) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${a?"#2563eb":"#888"}" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
+  ingresos: (a) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${a?"#2563eb":"#888"}" stroke-width="1.8" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`,
+};
+
+function goTab(tab) {
+  currentTab = tab;
+  TABS.forEach(t => {
+    document.getElementById("page-"+t).classList.toggle("active", t===tab);
+    const btn = document.getElementById("nav-"+t);
+    btn.classList.toggle("active", t===tab);
+    btn.innerHTML = NAV_ICONS[t](t===tab) + `<span class="nav-label">${btn.querySelector(".nav-label").textContent}</span>`;
+  });
+  if(tab==="agenda") renderAgenda();
+  if(tab==="nuevo") initNuevoTurno();
+  if(tab==="servicios") renderServicios();
+  if(tab==="horarios") renderHorarios();
+  if(tab==="ingresos") renderIngresos();
+}
+
+// --- AGENDA ---
+function setView(v) {
+  agendaView = v;
+  document.getElementById("btn-dia").classList.toggle("active", v==="dia");
+  document.getElementById("btn-semana").classList.toggle("active", v==="semana");
+  renderAgenda();
+}
+
+function moveDate(n) {
+  if(agendaView==="dia") agendaDate.setDate(agendaDate.getDate()+n);
+  else agendaDate.setDate(agendaDate.getDate()+n*7);
+  agendaDate = new Date(agendaDate);
+  renderAgenda();
+}
+
+function renderAgenda() {
+  let label, filtered;
+  if(agendaView==="dia") {
+    label = `${DAYS_SHORT[agendaDate.getDay()]} ${agendaDate.getDate()}`;
+    filtered = turnos.filter(t=>t.fecha===isoDate(agendaDate));
+  } else {
+    const s=new Date(agendaDate); s.setDate(agendaDate.getDate()-agendaDate.getDay());
+    const e=new Date(s); e.setDate(s.getDate()+6);
+    label = `${s.getDate()} – ${e.getDate()} ${MONTHS[e.getMonth()]}`;
+    filtered = turnos.filter(t=>{const d=new Date(t.fecha+"T12:00:00");return d>=s&&d<=e;});
+  }
+  document.getElementById("agenda-label").textContent = label;
+  const el = document.getElementById("agenda-list");
+  if(!filtered.length) {
+    el.innerHTML = `<div class="empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><p>No hay turnos agendados para este período.</p></div>`;
+    return;
+  }
+  filtered.sort((a,b)=>a.hora.localeCompare(b.hora));
+  el.innerHTML = filtered.map(t=>`
+    <div class="turno-card">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:13px;font-weight:700;color:#2563eb;">${t.hora}</span>
+          <span style="font-size:13px;font-weight:600;">${t.cliente}</span>
+        </div>
+        <div style="font-size:12px;color:#666;margin-bottom:4px;">${t.servicio} · $${Number(t.precio).toLocaleString("es-AR")}</div>
+        <span class="badge ${payBadgeClass(t.pago)}">${t.pago}</span>
+      </div>
+      <button class="btn-icon" onclick="deleteTurno(${t.id})">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e24b4a" stroke-width="1.8" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>`).join("");
+}
+
+function deleteTurno(id) {
+  turnos = turnos.filter(t=>t.id!==id);
+  save(); renderAgenda();
+}
+
+// --- NUEVO TURNO ---
+function initNuevoTurno() {
+  const sel = document.getElementById("nt-servicio");
+  sel.innerHTML = '<option value="">Seleccionar servicio</option>' +
+    servicios.map(s=>`<option value="${s.id}">${s.nombre} – $${Number(s.precio).toLocaleString("es-AR")}</option>`).join("");
+  const today = isoDate(new Date());
+  document.getElementById("nt-fecha").value = today;
+  document.getElementById("nt-cliente").value = "";
+  document.getElementById("nt-telefono").value = "";
+  document.getElementById("nt-precio").value = "";
+  document.getElementById("nt-hora").innerHTML = '<option value="">Seleccionar horario</option>';
+  setPago("Efectivo");
+  ["cliente","servicio","hora","precio"].forEach(f=>document.getElementById("err-"+f).textContent="");
+  updateSlots();
+}
+
+function onServicioChange() {
+  const sel = document.getElementById("nt-servicio");
+  const s = servicios.find(x=>x.id===Number(sel.value));
+  if(s) document.getElementById("nt-precio").value = s.precio;
+  else document.getElementById("nt-precio").value = "";
+  updateSlots();
+}
+
+function onFechaChange() { updateSlots(); }
+
+function dayName(fecha) {
+  const d = new Date(fecha+"T12:00:00");
+  return DAYS[d.getDay()===0?6:d.getDay()-1];
+}
+
+function updateSlots() {
+  const fecha = document.getElementById("nt-fecha").value;
+  const servicioId = Number(document.getElementById("nt-servicio").value);
+  const s = servicios.find(x=>x.id===servicioId);
+  const horaEl = document.getElementById("nt-hora");
+  if(!fecha||!s){horaEl.innerHTML='<option value="">Seleccioná un servicio primero</option>';return;}
+  const dia = dayName(fecha);
+  const h = horarios[dia];
+  if(!h||!h.abierto){horaEl.innerHTML='<option value="">No hay horarios disponibles</option>';return;}
+  const slots=[]; let [ah,am]=h.apertura.split(":").map(Number);
+  const [ch,cm]=h.cierre.split(":").map(Number);
+  while(ah*60+am+s.duracion<=ch*60+cm){
+    slots.push(`${String(ah).padStart(2,"0")}:${String(am).padStart(2,"0")}`);
+    am+=30; if(am>=60){ah++;am-=60;}
+  }
+  const ocup=turnos.filter(t=>t.fecha===fecha).map(t=>t.hora);
+  const avail=slots.filter(x=>!ocup.includes(x));
+  if(!avail.length){horaEl.innerHTML='<option value="">No hay horarios disponibles</option>';return;}
+  horaEl.innerHTML='<option value="">Seleccionar horario</option>'+avail.map(x=>`<option value="${x}">${x}</option>`).join("");
+}
+
+function setPago(p) {
+  pagoSel = p;
+  document.querySelectorAll(".pay-btn").forEach(b=>b.classList.toggle("active",b.textContent===p));
+}
+
+function confirmarTurno() {
+  const cliente=document.getElementById("nt-cliente").value.trim();
+  const servicioId=Number(document.getElementById("nt-servicio").value);
+  const hora=document.getElementById("nt-hora").value;
+  const precio=document.getElementById("nt-precio").value;
+  const fecha=document.getElementById("nt-fecha").value;
+  const telefono=document.getElementById("nt-telefono").value;
+  let valid=true;
+  if(!cliente){document.getElementById("err-cliente").textContent="Requerido";valid=false;}else document.getElementById("err-cliente").textContent="";
+  if(!servicioId){document.getElementById("err-servicio").textContent="Seleccioná un servicio";valid=false;}else document.getElementById("err-servicio").textContent="";
+  if(!hora){document.getElementById("err-hora").textContent="Seleccioná un horario";valid=false;}else document.getElementById("err-hora").textContent="";
+  if(!precio||isNaN(precio)){document.getElementById("err-precio").textContent="Ingresá un precio";valid=false;}else document.getElementById("err-precio").textContent="";
+  if(!valid) return;
+  const s=servicios.find(x=>x.id===servicioId);
+  turnos.push({id:Date.now(),cliente,telefono,servicio:s?.nombre||"",fecha,hora,pago:pagoSel,precio:Number(precio)});
+  save();
+  const btn=document.getElementById("btn-confirmar");
+  btn.textContent="✓ Turno Guardado"; btn.classList.add("success");
+  setTimeout(()=>{btn.textContent="Confirmar Turno";btn.classList.remove("success");goTab("agenda");},1000);
+}
+
+// --- SERVICIOS ---
+function renderServicios() {
+  const el=document.getElementById("servicios-list");
+  if(!servicios.length){el.innerHTML='<p style="color:#aaa;text-align:center;margin-top:60px;font-size:14px;">No hay servicios registrados.</p>';return;}
+  el.innerHTML=servicios.map(s=>`
+    <div class="servicio-card">
+      <div class="icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 2.5c0 1.5-1.5 5-1.5 5h-2S9 4 9 2.5a2.5 2.5 0 0 1 5 0z"/><path d="M12 7v14"/></svg></div>
+      <div style="flex:1;">
+        <p style="margin:0;font-weight:600;font-size:14px;">${s.nombre}</p>
+        <p style="margin:0;font-size:12px;color:#888;">${s.duracion} min · $${Number(s.precio).toLocaleString("es-AR")}</p>
+      </div>
+      <button class="btn-icon" onclick="openModal(${s.id})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg></button>
+      <button class="btn-icon" onclick="deleteServicio(${s.id})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e24b4a" stroke-width="1.8" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+    </div>`).join("");
+}
+
+function openModal(mode) {
+  modalMode=mode;
+  document.getElementById("modal-title").textContent=mode==="new"?"Nuevo Servicio":"Editar Servicio";
+  if(mode==="new"){
+    document.getElementById("m-nombre").value="";
+    document.getElementById("m-duracion").value="60";
+    document.getElementById("m-precio").value="";
+  } else {
+    const s=servicios.find(x=>x.id===mode);
+    document.getElementById("m-nombre").value=s.nombre;
+    document.getElementById("m-duracion").value=s.duracion;
+    document.getElementById("m-precio").value=s.precio;
+  }
+  document.getElementById("modal-overlay").classList.add("open");
+}
+
+function closeModal() { document.getElementById("modal-overlay").classList.remove("open"); }
+
+function saveServicio() {
+  const nombre=document.getElementById("m-nombre").value.trim();
+  const duracion=Number(document.getElementById("m-duracion").value);
+  const precio=Number(document.getElementById("m-precio").value);
+  if(!nombre||!precio) return;
+  if(modalMode==="new") servicios.push({id:Date.now(),nombre,duracion,precio});
+  else { const s=servicios.find(x=>x.id===modalMode); s.nombre=nombre;s.duracion=duracion;s.precio=precio; }
+  save(); closeModal(); renderServicios();
+}
+
+function deleteServicio(id) { servicios=servicios.filter(x=>x.id!==id); save(); renderServicios(); }
+
+// --- HORARIOS ---
+function renderHorarios() {
+  localHorarios=JSON.parse(JSON.stringify(horarios));
+  const el=document.getElementById("horarios-list");
+  el.innerHTML=DAYS.map(dia=>{
+    const h=localHorarios[dia];
+    return `<div class="horario-card" id="hcard-${dia}">
+      <div class="row">
+        <span style="font-weight:600;font-size:14px;">${dia}</span>
+        <button class="${h.abierto?"badge-open":"badge-closed"}" onclick="toggleDia('${dia}')" id="hbadge-${dia}">${h.abierto?"Abierto":"Cerrado"}</button>
+      </div>
+      <div id="htime-${dia}" style="display:${h.abierto?"block":"none"}">
+        <div class="time-inputs">
+          <div><label>APERTURA</label><input type="time" id="hap-${dia}" value="${h.apertura}" onchange="updateLocalHorario('${dia}')"/></div>
+          <div><label>CIERRE</label><input type="time" id="hci-${dia}" value="${h.cierre}" onchange="updateLocalHorario('${dia}')"/></div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function toggleDia(dia) {
+  localHorarios[dia].abierto=!localHorarios[dia].abierto;
+  const badge=document.getElementById("hbadge-"+dia);
+  const time=document.getElementById("htime-"+dia);
+  badge.className=localHorarios[dia].abierto?"badge-open":"badge-closed";
+  badge.textContent=localHorarios[dia].abierto?"Abierto":"Cerrado";
+  time.style.display=localHorarios[dia].abierto?"block":"none";
+}
+
+function updateLocalHorario(dia) {
+  localHorarios[dia].apertura=document.getElementById("hap-"+dia).value;
+  localHorarios[dia].cierre=document.getElementById("hci-"+dia).value;
+}
+
+function guardarHorarios() {
+  horarios=JSON.parse(JSON.stringify(localHorarios));
+  save();
+  const btn=document.getElementById("btn-guardar-h");
+  btn.classList.add("success"); btn.childNodes[1].textContent=" Guardado";
+  setTimeout(()=>{btn.classList.remove("success");btn.childNodes[1].textContent=" Guardar";},2000);
+}
+
+// --- INGRESOS ---
+function renderIngresos() {
+  const now=new Date();
+  const todayStr=isoDate(now);
+  const startWeek=new Date(now); startWeek.setDate(now.getDate()-now.getDay());
+  const startMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  const sum=arr=>arr.reduce((a,t)=>a+Number(t.precio),0);
+  const hoy=sum(turnos.filter(t=>t.fecha===todayStr));
+  const semana=sum(turnos.filter(t=>new Date(t.fecha+"T12:00:00")>=startWeek));
+  const mes=sum(turnos.filter(t=>new Date(t.fecha+"T12:00:00")>=startMonth));
+
+  document.getElementById("ingresos-cards").innerHTML=`
+    <div class="income-card"><div class="icon-box-lg" style="background:#eff6ff;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div><div><p class="label">Hoy</p><p class="value">$${hoy.toLocaleString("es-AR")}</p></div></div>
+    <div class="income-card"><div class="icon-box-lg" style="background:#f0fdf4;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div><p class="label">Esta Semana</p><p class="value">$${semana.toLocaleString("es-AR")}</p></div></div>
+    <div class="income-card"><div class="icon-box-lg" style="background:#faf5ff;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="1.8" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div><div><p class="label">Este Mes</p><p class="value">$${mes.toLocaleString("es-AR")}</p></div></div>`;
+
+  const recent=[...turnos].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id).slice(0,20);
+  const txEl=document.getElementById("tx-list");
+  if(!recent.length){txEl.innerHTML='<p style="color:#aaa;font-size:13px;text-align:center;margin:20px 0;">No hay transacciones aún.</p>';return;}
+  txEl.innerHTML=recent.map(t=>{
+    const d=new Date(t.fecha+"T12:00:00");
+    const fmtDate=`${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`;
+    return `<div class="tx-row">
+      <div><p class="name">${t.cliente}</p><p class="meta">${fmtDate} · <span class="badge ${payBadgeClass(t.pago)}">${t.pago}</span></p></div>
+      <span class="amount">+$${Number(t.precio).toLocaleString("es-AR")}</span>
+    </div>`;
+  }).join("");
+}
+
+// INIT
+renderAgenda();
+</script>
+</body>
+</html>
